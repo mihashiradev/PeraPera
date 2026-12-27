@@ -81,6 +81,10 @@ const en = {
   uiLanguage: 'Interface language',
   autostart: 'Start with the system',
   autostartFailed: 'Startup setting was not changed',
+  admin: 'Administrator mode',
+  adminHint: 'Needed to type into apps that run as administrator. Lasts until you quit.',
+  adminOn: 'On. PeraPera can type into any app until you quit.',
+  restart: 'Restart',
   lowCpu: 'Save CPU',
   lowCpuHint: 'For slower laptops. Words are refined less often.',
 };
@@ -162,6 +166,10 @@ const ru: typeof en = {
   uiLanguage: 'Язык интерфейса',
   autostart: 'Запускать вместе с системой',
   autostartFailed: 'Автозапуск не изменился',
+  admin: 'Режим администратора',
+  adminHint: 'Нужен, чтобы печатать в программы, запущенные от администратора. Действует до выхода.',
+  adminOn: 'Включён. PeraPera печатает в любые программы, пока вы не выйдете.',
+  restart: 'Перезапустить',
   lowCpu: 'Беречь процессор',
   lowCpuHint: 'Для слабых ноутбуков. Слова уточняются реже.',
 };
@@ -243,6 +251,10 @@ const uk: typeof en = {
   uiLanguage: 'Мова інтерфейсу',
   autostart: 'Запускати разом із системою',
   autostartFailed: 'Автозапуск не змінився',
+  admin: 'Режим адміністратора',
+  adminHint: 'Потрібен, щоб друкувати в програми, запущені від адміністратора. Діє до виходу.',
+  adminOn: 'Увімкнено. PeraPera друкує в будь-які програми, поки ви не вийдете.',
+  restart: 'Перезапустити',
   lowCpu: 'Берегти процесор',
   lowCpuHint: 'Для слабких ноутбуків. Слова уточнюються рідше.',
 };

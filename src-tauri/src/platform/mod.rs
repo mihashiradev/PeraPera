@@ -4,7 +4,10 @@
 #[cfg_attr(target_os = "macos", path = "macos.rs")]
 mod system;
 
-pub use system::{accessibility_granted, listen};
+pub use system::{accessibility_granted, elevated, listen, restart_elevated, wait_for_predecessor};
+
+/// Tells a restarted copy which process it replaces.
+pub const REPLACES: &str = "--replaces=";
 
 /// Key event handler: name, pressed or not, whether the mouse was clicked. `true` swallows the event.
 pub type OnKey = Box<dyn FnMut(&str, bool, bool) -> bool + Send>;

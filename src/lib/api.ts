@@ -37,6 +37,10 @@ export const onDownload = (fn: (id: string, percent: number) => void) =>
 
 export const accessibility = (ask: boolean) => call('accessibility', { ask }, true);
 
+/** `null` where running as administrator makes no difference. */
+export const elevated = () => call<boolean | null>('elevated', {}, false);
+export const restartElevated = () => call<boolean>('restart_elevated', {}, false);
+
 export const autostart = {
   get: () => call('plugin:autostart|is_enabled', {}, false),
   set: (value: boolean) => call<void>(`plugin:autostart|${value ? 'enable' : 'disable'}`, {}, undefined),

@@ -1,9 +1,14 @@
 use super::OnKey;
 use std::ptr::null_mut;
 use std::sync::Mutex;
-use windows_sys::Win32::Foundation::{LPARAM, LRESULT, WPARAM};
+use windows_sys::core::w;
+use windows_sys::Win32::Foundation::{CloseHandle, LPARAM, LRESULT, WPARAM};
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
+use windows_sys::Win32::System::Threading::{
+    OpenProcess, WaitForSingleObject, PROCESS_SYNCHRONIZE,
+};
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::*;
+use windows_sys::Win32::UI::Shell::{IsUserAnAdmin, ShellExecuteW};
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
 /// Marks our own key presses so they are not taken for the user's.
@@ -15,6 +20,51 @@ static ON_KEY: Mutex<Option<OnKey>> = Mutex::new(None);
 
 pub fn accessibility_granted(_ask: bool) -> bool {
     true
+}
+
+/// Windows hides keys from us and drops our input when an elevated window is focused,
+/// unless we are elevated too.
+pub fn elevated() -> Option<bool> {
+    // SAFETY: no preconditions.
+    Some(unsafe { IsUserAnAdmin() } != 0)
+}
+
+/// Starts an elevated copy that waits for this process to quit. Blocks while the system asks
+/// the user; `false` if they refused.
+pub fn restart_elevated() -> bool {
+    use std::os::windows::ffi::OsStrExt;
+
+    let Ok(exe) = std::env::current_exe() else {
+        return false;
+    };
+    let exe: Vec<u16> = exe.as_os_str().encode_wide().chain([0]).collect();
+    let args: Vec<u16> = format!("{}{}\0", super::REPLACES, std::process::id())
+        .encode_utf16()
+        .collect();
+    // SAFETY: both strings are null-terminated and outlive the call.
+    let result = unsafe {
+        ShellExecuteW(
+            null_mut(),
+            w!("runas"),
+            exe.as_ptr(),
+            args.as_ptr(),
+            std::ptr::null(),
+            SW_SHOWNORMAL,
+        )
+    };
+    result as usize > 32 // the documented success check
+}
+
+/// Two copies cannot run at once, so let the previous one quit first.
+pub fn wait_for_predecessor(pid: u32) {
+    // SAFETY: the handle is checked and closed here.
+    unsafe {
+        let process = OpenProcess(PROCESS_SYNCHRONIZE, 0, pid);
+        if !process.is_null() {
+            WaitForSingleObject(process, 10_000);
+            CloseHandle(process);
+        }
+    }
 }
 
 /// Listens to the keyboard on this thread. Does not return.

@@ -9,5 +9,6 @@ First release.
 - Russian, English and Ukrainian built in; seven more models can be downloaded from settings.
 - Language detection at the start of each dictation.
 - Overlay with a waveform and the latest words, six screen positions.
+- Windows: restart as administrator to type into elevated apps.
 - Interface in English, Russian and Ukrainian.
 - Installers for Windows (x64) and macOS (Apple Silicon and Intel).

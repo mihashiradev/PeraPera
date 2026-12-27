@@ -97,7 +97,27 @@ fn accessibility(ask: bool) -> bool {
     platform::accessibility_granted(ask)
 }
 
+/// `null` where running as administrator makes no difference.
+#[tauri::command]
+fn elevated() -> Option<bool> {
+    platform::elevated()
+}
+
+/// `false` if the user refused; otherwise this copy quits and an elevated one takes over.
+#[tauri::command(async)]
+fn restart_elevated(app: AppHandle) -> bool {
+    let accepted = platform::restart_elevated();
+    if accepted {
+        app.exit(0);
+    }
+    accepted
+}
+
 pub fn run() {
+    let replaces = std::env::args().find_map(|a| a.strip_prefix(platform::REPLACES)?.parse().ok());
+    if let Some(pid) = replaces {
+        platform::wait_for_predecessor(pid);
+    }
     tauri::Builder::default()
         // A second launch opens the settings of the first instance.
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
@@ -114,8 +134,10 @@ pub fn run() {
             download_model,
             delete_model,
             accessibility,
+            elevated,
+            restart_elevated,
         ])
-        .setup(|app| {
+        .setup(move |app| {
             // Menu bar only, no Dock icon.
             #[cfg(target_os = "macos")]
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);
@@ -137,6 +159,10 @@ pub fn run() {
 
             let ui = shared.settings.read().unwrap().ui;
             tray::create(handle, ui)?;
+            if replaces.is_some() {
+                // The user restarted from settings: bring them back there.
+                tray::open_settings(handle);
+            }
             if first_run {
                 // No window opens on launch, so explain once what to do.
                 shared.show(overlay::Cmd::Notice(i18n::Text::Welcome.get(ui).into()));

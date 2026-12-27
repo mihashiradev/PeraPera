@@ -36,6 +36,17 @@ pub fn accessibility_granted(ask: bool) -> bool {
     }
 }
 
+/// macOS has no such notion: Accessibility covers every app.
+pub fn elevated() -> Option<bool> {
+    None
+}
+
+pub fn restart_elevated() -> bool {
+    false
+}
+
+pub fn wait_for_predecessor(_pid: u32) {}
+
 /// Listens to the keyboard on this thread. Does not return.
 pub fn listen(on_key: OnKey) {
     accessibility_granted(true);

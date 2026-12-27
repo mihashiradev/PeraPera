@@ -72,7 +72,7 @@ TinyASR is slightly less accurate than large models. In return, the built-in mod
 ## Known limits
 
 - The language cannot change in the middle of a dictation.
-- On Windows, PeraPera cannot type into windows that run as administrator.
+- On Windows, typing into apps that run as administrator needs "Administrator mode": Settings → General → Restart.
 - If an app autocorrects text as it is typed, correcting the last words may touch the wrong characters. Use the "By sentence" mode there.
 
 ## Build from source

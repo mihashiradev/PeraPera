@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { autostart, microphones, type Microphone } from '../lib/api';
+  import { autostart, elevated, microphones, restartElevated, type Microphone } from '../lib/api';
   import { seconds, t, UI_LANGUAGES } from '../lib/i18n.svelte';
   import Row from '../lib/Row.svelte';
   import { problem, settings } from '../lib/state.svelte';
@@ -8,9 +8,11 @@
 
   let devices = $state<Microphone[]>([]);
   let startsWithSystem = $state(false);
+  let admin = $state<boolean | null>(null);
 
   onMount(async () => {
     startsWithSystem = await autostart.get();
+    admin = await elevated();
     devices = await microphones();
   });
 
@@ -70,6 +72,11 @@
       <Row title={t().autostart}>
         <Switch bind:checked={startsWithSystem} label={t().autostart} onchange={setAutostart} />
       </Row>
+      {#if admin !== null}
+        <Row title={t().admin} text={admin ? t().adminOn : t().adminHint}>
+          {#if !admin}<button class="pill sand small" onclick={restartElevated}>{t().restart}</button>{/if}
+        </Row>
+      {/if}
       <Row title={t().lowCpu} text={t().lowCpuHint}>
         <Switch bind:checked={settings.lowCpu} label={t().lowCpu} />
       </Row>
