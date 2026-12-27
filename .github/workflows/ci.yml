@@ -1,0 +1,69 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: rustup toolchain install stable --profile minimal --component clippy,rustfmt && rustup default stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: npm ci
+      - run: npm run models
+      - run: npm run check
+      - run: npm run build
+      - name: Rust checks
+        working-directory: src-tauri
+        run: |
+          cargo fmt --check
+          cargo clippy --all-targets -- -D warnings
+          cargo test
+
+      # The whole app: speech from a file → model → text edits.
+      # Windows only: macOS is tested by hand before a release.
+      - if: runner.os == 'Windows'
+        run: npx tauri build --debug --no-bundle
+      - name: Record speech
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          Add-Type -AssemblyName System.Speech
+          $s = New-Object System.Speech.Synthesis.SpeechSynthesizer
+          $f = New-Object System.Speech.AudioFormat.SpeechAudioFormatInfo(48000, [System.Speech.AudioFormat.AudioBitsPerSample]::Sixteen, [System.Speech.AudioFormat.AudioChannel]::Mono)
+          $s.SetOutputToWaveFile("$PWD\speech.wav", $f)
+          $s.Speak('Hello, this is a quick test of voice typing.')
+          $s.Dispose()
+      - name: Dictate from the file
+        if: runner.os == 'Windows'
+        run: |
+          PERAPERA_WAV="$PWD/speech.wav" src-tauri/target/debug/perapera > typed.log 2>&1 &
+          app=$!
+          sleep 20
+          kill $app || true
+          cat typed.log
+          node scripts/replay.mjs typed.log "voice typing"

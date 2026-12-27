@@ -1,0 +1,28 @@
+name: Bug report
+description: Something does not work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what you got.
+    validations:
+      required: true
+  - type: input
+    id: app
+    attributes:
+      label: App you were dictating into
+      placeholder: Telegram, Word, a browser…
+  - type: input
+    id: system
+    attributes:
+      label: System and PeraPera version
+      placeholder: Windows 11, PeraPera 0.1.0
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: How you start dictation
+      options: [Double tap, Hold, Single key, Key combination]
