@@ -53,7 +53,7 @@ Measured on Windows 11 with the built-in model:
 | Installer, model included | 41 MB |
 | Memory, waiting in the tray | about 13 MB |
 | Memory, while dictating | about 80 MB |
-| Memory, with settings open | 230–300 MB, freed when you close them |
+| Memory, with settings open | 370–430 MB, freed when you close them |
 
 The model is loaded when you start speaking and unloaded a minute after you stop.
 
