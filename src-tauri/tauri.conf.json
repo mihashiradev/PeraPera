@@ -1,0 +1,67 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "PeraPera",
+  "version": "0.1.0",
+  "identifier": "app.perapera.desktop",
+  "build": {
+    "beforeDevCommand": "npm run models && npm run dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm run models && npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "PeraPera",
+        "width": 560,
+        "height": 600,
+        "minWidth": 500,
+        "minHeight": 420,
+        "center": true,
+        "theme": "Light",
+        "backgroundColor": "#fbfaf9",
+        "create": false,
+        "maximizable": false
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis",
+      "dmg"
+    ],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "resources": [
+      "models/*"
+    ],
+    "licenseFile": "../LICENSE",
+    "category": "Productivity",
+    "copyright": "GPL-3.0-or-later",
+    "windows": {
+      "nsis": {
+        "languages": [
+          "English",
+          "Russian",
+          "Ukrainian"
+        ],
+        "installMode": "currentUser"
+      }
+    },
+    "macOS": {
+      "signingIdentity": "-",
+      "entitlements": "Entitlements.plist",
+      "minimumSystemVersion": "11.0"
+    }
+  }
+}
