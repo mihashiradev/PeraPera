@@ -30,8 +30,8 @@ const en = {
   interval: 'Pause between taps',
   intervalHint: 'Make it shorter if it triggers by accident.',
   ms: 'ms',
-  cancelDictation: 'Cancel dictation',
-  cancelHint: 'Stops recording and erases the typed text.',
+  stopDictation: 'Stop dictation',
+  stopHint: 'Same as pressing your key again. The text stays.',
   right: 'Right',
   space: 'Space',
 
@@ -115,8 +115,8 @@ const ru: typeof en = {
   interval: 'Пауза между нажатиями',
   intervalHint: 'Если срабатывает случайно, сделайте короче.',
   ms: 'мс',
-  cancelDictation: 'Отменить диктовку',
-  cancelHint: 'Запись остановится, а набранный текст сотрётся.',
+  stopDictation: 'Остановить диктовку',
+  stopHint: 'То же, что повторное нажатие. Текст останется.',
   right: 'Правый',
   space: 'Пробел',
 
@@ -200,8 +200,8 @@ const uk: typeof en = {
   interval: 'Пауза між натисканнями',
   intervalHint: 'Якщо спрацьовує випадково, зробіть коротшою.',
   ms: 'мс',
-  cancelDictation: 'Скасувати диктування',
-  cancelHint: 'Запис зупиниться, а набраний текст зітреться.',
+  stopDictation: 'Зупинити диктування',
+  stopHint: 'Те саме, що повторне натискання. Текст залишиться.',
   right: 'Правий',
   space: 'Пробіл',
 

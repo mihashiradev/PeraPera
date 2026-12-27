@@ -84,7 +84,7 @@
         </label>
       </Row>
     {/if}
-    <Row title={t().cancelDictation} text={t().cancelHint}><kbd>Esc</kbd></Row>
+    <Row title={t().stopDictation} text={t().stopHint}><kbd>Esc</kbd></Row>
   </div>
 </div>
 

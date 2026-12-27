@@ -36,7 +36,7 @@ After an update macOS may need the Accessibility permission again: remove PeraPe
 
 1. Put the cursor where you want the text.
 2. Quickly press `Ctrl` twice and speak.
-3. Press `Ctrl` twice again to stop. `Esc` stops and erases what was typed.
+3. Press `Ctrl` twice again or `Esc` to stop.
 
 There is no main window. PeraPera lives in the Windows tray or the macOS menu bar, and settings open from there.
 

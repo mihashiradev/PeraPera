@@ -8,8 +8,6 @@ pub enum Action {
     Start,
     Stop,
     Toggle,
-    /// Stop and erase what was typed.
-    Cancel,
     /// The user is typing: leave the text already typed alone.
     Interrupt,
 }
@@ -97,7 +95,7 @@ impl Gestures {
             swallow,
         };
         if key == "escape" && ctx.recording {
-            return fire(Action::Cancel, true);
+            return fire(Action::Stop, true);
         }
 
         let keys = settings.active_keys();
@@ -360,7 +358,7 @@ mod tests {
     }
 
     #[test]
-    fn typing_interrupts_and_escape_cancels_only_while_recording() {
+    fn typing_interrupts_and_escape_stops_only_while_recording() {
         let s = settings(Mode::Double);
         let keys = [
             ("a", true, 5000),
@@ -369,7 +367,7 @@ mod tests {
         ];
         assert!(actions(&run(&s, false, &keys)).is_empty());
         let out = run(&s, true, &keys);
-        assert_eq!(actions(&out), [Action::Interrupt, Action::Cancel]);
+        assert_eq!(actions(&out), [Action::Interrupt, Action::Stop]);
         assert!(!out[0].swallow && out[2].swallow);
     }
 

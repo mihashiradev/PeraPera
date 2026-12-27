@@ -23,7 +23,7 @@ keyboard ──► gesture ──► dictation ──► platform (typing)
 
 | File in `src-tauri/src` | Purpose |
 |---|---|
-| `gesture.rs` | Turns key presses into start, stop and cancel. Pure logic |
+| `gesture.rs` | Turns key presses into start and stop. Pure logic |
 | `transcript.rs` | Decides what the text field should contain and how to correct it. Pure logic |
 | `dictation.rs` | The dictation thread: audio, model, language choice |
 | `audio.rs` | Microphone input and resampling to 16 kHz |

@@ -211,10 +211,6 @@ impl Dictation {
                 Ok(Action::Stop | Action::Toggle) if stop_at.is_none() => {
                     stop_at = Some(Instant::now() + TAIL);
                 }
-                Ok(Action::Cancel) => {
-                    field.erase();
-                    return Ok(Exit::Done);
-                }
                 Ok(Action::Interrupt) => field.let_go(true),
                 Ok(_) | Err(RecvTimeoutError::Timeout) => {}
                 Err(RecvTimeoutError::Disconnected) => return Ok(Exit::Done),
@@ -359,12 +355,5 @@ impl Field {
         if !self.typed.is_empty() {
             platform::type_text(0, " ");
         }
-    }
-
-    fn erase(&mut self) {
-        if platform::focus() == self.focus {
-            platform::type_text(self.typed.chars().count(), "");
-        }
-        self.typed.clear();
     }
 }
