@@ -2,12 +2,21 @@
 
 use tinyasr::Word;
 
-#[derive(Default)]
 pub struct Transcript {
     committed: Vec<Word>,
     partial: Vec<Word>,
-    /// Words that ended before this moment (s) already belong to the user.
+    /// Words that started before this moment (s) already belong to the user.
     fixed_until: f32,
+}
+
+impl Default for Transcript {
+    fn default() -> Self {
+        Transcript {
+            committed: Vec::new(),
+            partial: Vec::new(),
+            fixed_until: f32::NEG_INFINITY,
+        }
+    }
 }
 
 impl Transcript {
@@ -33,16 +42,22 @@ impl Transcript {
             self.committed
                 .iter()
                 .chain(partial)
-                .filter(|w| (w.start + w.end) / 2.0 > self.fixed_until)
+                .filter(|w| w.start > self.fixed_until)
         };
         let mut text = join(words());
-        if !partial.is_empty() {
+        if partial.is_empty() {
+            // At the end of a dictation "..." marks a sentence cut short. Nobody dictated it.
+            text.truncate(text.trim_end_matches("...").len());
+        } else {
             // The model puts a period after every newest word and then removes it.
             text.truncate(text.trim_end_matches(['.', '…']).len());
         }
         (
             text,
-            words().map(|w| w.end).fold(self.fixed_until, f32::max),
+            words()
+                // The middle of the last word: a later draft may stretch it but not move its start past here.
+                .map(|w| (w.start + w.end) / 2.0)
+                .fold(self.fixed_until, f32::max),
         )
     }
 
@@ -132,6 +147,34 @@ mod tests {
         // The model changed its mind about words the user already owns and added a new one.
         t.partial(words(&[("Tomorrow", 0.0), ("10", 0.5), ("o'clock", 1.0)]));
         assert_eq!(t.target(true).0, "o'clock");
+    }
+
+    /// The user pressed a key mid-word, and the model then heard the rest of that word.
+    #[test]
+    fn a_refined_word_is_not_typed_twice() {
+        let mut t = Transcript::default();
+        let word = |text: &str, start, end| Word {
+            text: text.into(),
+            start,
+            end,
+            join: false,
+        };
+        t.partial(vec![word("a", 0.0, 0.1), word("voi", 0.2, 0.5)]);
+        let (_, until) = t.target(true);
+        t.fix(until);
+        t.partial(vec![
+            word("a", 0.04, 0.12),
+            word("voice", 0.16, 0.8),
+            word("note", 0.8, 1.1),
+        ]);
+        assert_eq!(t.target(true).0, "note");
+    }
+
+    #[test]
+    fn unfinished_sentence_gets_no_ellipsis() {
+        let mut t = Transcript::default();
+        t.commit(words(&[("buy", 0.0), ("milk...", 0.5)]));
+        assert_eq!(t.target(true).0, "buy milk");
     }
 
     /// Any sequence of drafts applied through diff yields exactly the final text.
