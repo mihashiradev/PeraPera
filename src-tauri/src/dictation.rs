@@ -4,7 +4,7 @@ use crate::audio::{self, Microphone};
 use crate::gesture::Action;
 use crate::i18n::{Text, Ui};
 use crate::settings::{Insert, Settings};
-use crate::transcript::{diff, Transcript};
+use crate::transcript::{diff, Mark, Transcript};
 use crate::{models, overlay, platform, Shared};
 use std::sync::atomic::Ordering;
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
@@ -284,8 +284,7 @@ struct Field {
     transcript: Transcript,
     live: bool,
     typed: String,
-    /// The moment in the speech that the typed text has reached.
-    until: f32,
+    mark: Mark,
     focus: isize,
     /// Separate the next text with a space from what is already in the field.
     gap: bool,
@@ -297,7 +296,7 @@ impl Field {
             transcript: Transcript::default(),
             live,
             typed: String::new(),
-            until: 0.0,
+            mark: Mark::default(),
             focus: platform::focus(),
             gap: false,
         }
@@ -322,7 +321,7 @@ impl Field {
             return;
         }
         self.typed.clear();
-        self.transcript.fix(self.until);
+        self.transcript.fix(self.mark.clone());
         self.gap = same_place;
     }
 
@@ -333,17 +332,21 @@ impl Field {
             self.let_go(false);
             self.focus = focus;
         }
-        let (mut target, until) = self.transcript.target(self.live);
+        let (mut target, mark) = self.transcript.target(self.live);
         if self.gap && !target.is_empty() {
             target.insert(0, ' ');
         }
-        if target == self.typed || platform::modifiers_down() {
+        if target == self.typed {
+            self.mark = mark; // the text is the same, but its timing may be more exact
+            return;
+        }
+        if platform::modifiers_down() {
             return;
         }
         let (back, insert) = diff(&self.typed, &target);
         platform::type_text(back, insert);
         self.typed = target;
-        self.until = until;
+        self.mark = mark;
     }
 
     /// Type everything left, then a space to separate the next dictation.

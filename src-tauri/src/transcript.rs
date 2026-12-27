@@ -2,21 +2,53 @@
 
 use tinyasr::Word;
 
+/// How far the typed text goes.
+#[derive(Clone, Debug)]
+pub struct Mark {
+    /// The middle of the last word, s.
+    time: f32,
+    word: String,
+}
+
+impl Default for Mark {
+    fn default() -> Self {
+        Mark {
+            time: f32::NEG_INFINITY,
+            word: String::new(),
+        }
+    }
+}
+
+impl Mark {
+    /// Whether `word` is already covered. Later drafts refine the newest word, moving its bounds
+    /// and changing its ending, so right after the mark the text is compared as well.
+    fn covers(&self, word: &Word) -> bool {
+        word.start <= self.time
+            || (word.start < self.time + REFINED && same_beginning(&self.word, &word.text))
+    }
+}
+
+/// How much later a refined word may start than its first draft suggested, s.
+const REFINED: f32 = 0.6;
+
+fn same_beginning(a: &str, b: &str) -> bool {
+    let letters = |s: &str| -> Vec<char> {
+        s.chars()
+            .filter(|c| c.is_alphanumeric())
+            .flat_map(char::to_lowercase)
+            .collect()
+    };
+    let (a, b) = (letters(a), letters(b));
+    let common = a.iter().zip(&b).take_while(|(x, y)| x == y).count();
+    common > 0 && common >= a.len().min(b.len()).min(3)
+}
+
+#[derive(Default)]
 pub struct Transcript {
     committed: Vec<Word>,
     partial: Vec<Word>,
-    /// Words that started before this moment (s) already belong to the user.
-    fixed_until: f32,
-}
-
-impl Default for Transcript {
-    fn default() -> Self {
-        Transcript {
-            committed: Vec::new(),
-            partial: Vec::new(),
-            fixed_until: f32::NEG_INFINITY,
-        }
-    }
+    /// Everything up to here already belongs to the user.
+    fixed: Mark,
 }
 
 impl Transcript {
@@ -35,14 +67,14 @@ impl Transcript {
         self.partial.clear();
     }
 
-    /// Text for the field and the moment it reaches. `live` includes words that are not final yet.
-    pub fn target(&self, live: bool) -> (String, f32) {
+    /// Text for the field and how far it goes. `live` includes words that are not final yet.
+    pub fn target(&self, live: bool) -> (String, Mark) {
         let partial: &[Word] = if live { &self.partial } else { &[] };
         let words = || {
             self.committed
                 .iter()
                 .chain(partial)
-                .filter(|w| w.start > self.fixed_until)
+                .skip_while(|w| self.fixed.covers(w))
         };
         let mut text = join(words());
         if partial.is_empty() {
@@ -52,17 +84,15 @@ impl Transcript {
             // The model puts a period after every newest word and then removes it.
             text.truncate(text.trim_end_matches(['.', '…']).len());
         }
-        (
-            text,
-            words()
-                // The middle of the last word: a later draft may stretch it but not move its start past here.
-                .map(|w| (w.start + w.end) / 2.0)
-                .fold(self.fixed_until, f32::max),
-        )
+        let mark = words().last().map_or(self.fixed.clone(), |w| Mark {
+            time: (w.start + w.end) / 2.0,
+            word: w.text.clone(),
+        });
+        (text, mark)
     }
 
-    pub fn fix(&mut self, until: f32) {
-        self.fixed_until = until;
+    pub fn fix(&mut self, mark: Mark) {
+        self.fixed = mark;
     }
 
     /// Everything heard, for the overlay.
@@ -142,8 +172,8 @@ mod tests {
     fn fixed_words_are_never_typed_again() {
         let mut t = Transcript::default();
         t.partial(words(&[("Tomorrow", 0.0), ("10:40.", 0.5)]));
-        let (_, end) = t.target(true);
-        t.fix(end);
+        let (_, mark) = t.target(true);
+        t.fix(mark);
         // The model changed its mind about words the user already owns and added a new one.
         t.partial(words(&[("Tomorrow", 0.0), ("10", 0.5), ("o'clock", 1.0)]));
         assert_eq!(t.target(true).0, "o'clock");
@@ -160,11 +190,18 @@ mod tests {
             join: false,
         };
         t.partial(vec![word("a", 0.0, 0.1), word("voi", 0.2, 0.5)]);
-        let (_, until) = t.target(true);
-        t.fix(until);
+        let (_, mark) = t.target(true);
+        t.fix(mark);
         t.partial(vec![
             word("a", 0.04, 0.12),
             word("voice", 0.16, 0.8),
+            word("note", 0.8, 1.1),
+        ]);
+        assert_eq!(t.target(true).0, "note");
+        // The refined word may even start later than the draft ended.
+        t.partial(vec![
+            word("a", 0.04, 0.12),
+            word("Voice.", 0.55, 0.8),
             word("note", 0.8, 1.1),
         ]);
         assert_eq!(t.target(true).0, "note");
